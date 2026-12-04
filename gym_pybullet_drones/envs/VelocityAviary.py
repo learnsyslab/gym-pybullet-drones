@@ -25,7 +25,9 @@ class VelocityAviary(BaseAviary):
                  obstacles=False,
                  user_debug_gui=True,
                  output_folder='results',
-                 vision_attributes=False
+                 vision_attributes=False,
+                 motor_time_constant: float=0.,
+                 motor_delay: float=0.
                  ):
         """Initialization of an aviary environment for or high-level planning.
 
@@ -57,6 +59,12 @@ class VelocityAviary(BaseAviary):
             Whether to draw the drones' axes and the GUI RPMs sliders.
         vision_attributes : bool, optional
             Whether to allocate the attributes needed by vision-based aviary subclasses.
+        motor_time_constant : float, optional
+            Time constant (in seconds) of a first-order lag between the commanded and the actual
+            motor RPMs, e.g. ~0.072 for a Crazyflie 2.x; 0 (default) applies commands instantly.
+        motor_delay : float, optional
+            Pure delay (in seconds) before a commanded RPM reaches the motors, rounded to
+            the nearest multiple of the physics timestep 1/pyb_freq; 0 (default) for no delay.
 
         """
         #### Create integrated controllers #########################
@@ -76,7 +84,9 @@ class VelocityAviary(BaseAviary):
                          obstacles=obstacles,
                          user_debug_gui=user_debug_gui,
                          output_folder=output_folder,
-                         vision_attributes=vision_attributes
+                         vision_attributes=vision_attributes,
+                         motor_time_constant=motor_time_constant,
+                         motor_delay=motor_delay
                          )
         #### Set a limit on the maximum target speed ###############
         self.SPEED_LIMIT = 0.03 * self.MAX_SPEED_KMH * (1000/3600)

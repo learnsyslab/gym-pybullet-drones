@@ -20,7 +20,9 @@ class MultiHoverAviary(BaseRLAviary):
                  gui=False,
                  record=False,
                  obs: ObservationType=ObservationType.KIN,
-                 act: ActionType=ActionType.RPM
+                 act: ActionType=ActionType.RPM,
+                 motor_time_constant: float=0.,
+                 motor_delay: float=0.
                  ):
         """Initialization of a multi-agent RL environment.
 
@@ -52,6 +54,12 @@ class MultiHoverAviary(BaseRLAviary):
             The type of observation space (kinematic information or vision)
         act : ActionType, optional
             The type of action space (1 or 3D; RPMS, thurst and torques, or waypoint with PID control)
+        motor_time_constant : float, optional
+            Time constant (in seconds) of a first-order lag between the commanded and the actual
+            motor RPMs, e.g. ~0.072 for a Crazyflie 2.x; 0 (default) applies commands instantly.
+        motor_delay : float, optional
+            Pure delay (in seconds) before a commanded RPM reaches the motors, rounded to
+            the nearest multiple of the physics timestep 1/pyb_freq; 0 (default) for no delay.
 
         """
         self.EPISODE_LEN_SEC = 8
@@ -66,7 +74,9 @@ class MultiHoverAviary(BaseRLAviary):
                          gui=gui,
                          record=record, 
                          obs=obs,
-                         act=act
+                         act=act,
+                         motor_time_constant=motor_time_constant,
+                         motor_delay=motor_delay
                          )
         self.TARGET_POS = self.INIT_XYZS + np.array([[0,0,1/(i+1)] for i in range(num_drones)])
 
