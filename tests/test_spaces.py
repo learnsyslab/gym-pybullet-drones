@@ -4,6 +4,9 @@ from gymnasium.utils.env_checker import check_env
 from gym_pybullet_drones.envs import HoverAviary, MultiHoverAviary
 from gym_pybullet_drones.utils.enums import ActionType, ObservationType
 
+# check_env() warns about the unbounded (±inf) KIN observation space, which is intended
+pytestmark = pytest.mark.filterwarnings("ignore:.*Box observation space (minimum|maximum) value is")
+
 ACTION_TYPES = [ActionType.RPM, ActionType.PID, ActionType.VEL,
                 ActionType.ONE_D_RPM, ActionType.ONE_D_PID]
 
