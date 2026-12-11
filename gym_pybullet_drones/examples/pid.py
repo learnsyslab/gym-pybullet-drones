@@ -11,7 +11,7 @@ In a terminal, run as:
 
 Notes
 -----
-The drones move, at different altitudes, along cicular trajectories 
+The drones move, at different altitudes, along circular trajectories 
 in the X-Y plane, around point (0, -.3).
 
 """

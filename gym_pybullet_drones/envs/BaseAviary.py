@@ -469,7 +469,7 @@ class BaseAviary(gym.Env):
         self.last_input_switch = 0
         self.last_clipped_action = np.zeros((self.NUM_DRONES, 4))
         self.gui_input = np.zeros(4)
-        #### Initialize the drones kinemaatic information ##########
+        #### Initialize the drones kinematic information ###########
         self.pos = np.zeros((self.NUM_DRONES, 3))
         self.quat = np.zeros((self.NUM_DRONES, 4))
         self.rpy = np.zeros((self.NUM_DRONES, 3))
@@ -495,7 +495,7 @@ class BaseAviary(gym.Env):
         # for i in range(self.NUM_DRONES):
         #     p.changeDynamics(self.DRONE_IDS[i], -1, linearDamping=0, angularDamping=0)
         #### Show the frame of reference of the drone, note that ###
-        #### It severly slows down the GUI #########################
+        #### It severely slows down the GUI ########################
         if self.GUI and self.USER_DEBUG:
             for i in range(self.NUM_DRONES):
                 self._showDroneLocalAxes(i)
@@ -509,7 +509,7 @@ class BaseAviary(gym.Env):
     ################################################################################
 
     def _updateAndStoreKinematicInformation(self):
-        """Updates and stores the drones kinemaatic information.
+        """Updates and stores the drones kinematic information.
 
         This method is meant to limit the number of calls to PyBullet in each step
         and improve performance (at the expense of memory).
@@ -575,7 +575,7 @@ class BaseAviary(gym.Env):
         nth_drone : int
             The ordinal number/position of the desired drone in list self.DRONE_IDS.
         segmentation : bool, optional
-            Whehter to compute the compute the segmentation mask.
+            Whether to compute the segmentation mask.
             It affects performance.
 
         Returns
