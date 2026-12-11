@@ -10,7 +10,7 @@ In a terminal, run as:
 
 Notes
 -----
-The drones use interal PID control to track a target velocity.
+The drones use integral PID control to track a target velocity.
 
 """
 import os
@@ -91,7 +91,7 @@ def run(
     PYB_CLIENT = env.getPyBulletClient()
     DRONE_IDS = env.getDroneIds()
 
-    #### Compute number of control steps in the simlation ######
+    #### Compute number of control steps in the simulation #####
     PERIOD = duration_sec
     NUM_WP = control_freq_hz*PERIOD
     wp_counters = np.array([0 for i in range(4)])
