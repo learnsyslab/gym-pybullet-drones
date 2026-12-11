@@ -10,7 +10,7 @@ from transforms3d.utils import normalized_vector
 
 from gym_pybullet_drones.utils.enums import DroneModel
 
-class CTBRControl(object):
+class CTBRControl:
     """Base class for control.
 
     Implements `__init__()`, `reset(), and interface `computeControlFromState()`,

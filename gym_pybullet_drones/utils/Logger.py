@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 
 os.environ['KMP_DUPLICATE_LIB_OK']='True'
 
-class Logger(object):
+class Logger:
     """A class for logging and visualization.
 
     Stores, saves to file, and plots the kinematic information and RPMs
