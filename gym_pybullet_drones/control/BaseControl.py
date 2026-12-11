@@ -5,7 +5,7 @@ from importlib.resources import files
 
 from gym_pybullet_drones.utils.enums import DroneModel
 
-class BaseControl(object):
+class BaseControl:
     """Base class for control.
 
     Implements `__init__()`, `reset(), and interface `computeControlFromState()`,
