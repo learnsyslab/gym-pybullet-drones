@@ -24,7 +24,7 @@ class DSLPIDControl(BaseControl):
     def __init__(self,
                  drone_model: DroneModel,
                  g: float=9.8
-                 ):
+                 ) -> None:
         """Common control classes __init__ method.
 
         Parameters
@@ -38,25 +38,25 @@ class DSLPIDControl(BaseControl):
         super().__init__(drone_model=drone_model, g=g)
         if self.DRONE_MODEL != DroneModel.CF2X and self.DRONE_MODEL != DroneModel.CF2P:
             raise ValueError("in DSLPIDControl.__init__(), DSLPIDControl requires DroneModel.CF2X or DroneModel.CF2P")
-        self.P_COEFF_FOR = np.array([.4, .4, 1.25])
-        self.I_COEFF_FOR = np.array([.05, .05, .05])
-        self.D_COEFF_FOR = np.array([.2, .2, .5])
-        self.P_COEFF_TOR = np.array([70000., 70000., 60000.])
-        self.I_COEFF_TOR = np.array([.0, .0, 500.])
-        self.D_COEFF_TOR = np.array([20000., 20000., 12000.])
-        self.PWM2RPM_SCALE = 0.2685
-        self.PWM2RPM_CONST = 4070.3
-        self.MIN_PWM = 20000
-        self.MAX_PWM = 65535
+        self.P_COEFF_FOR: np.ndarray = np.array([.4, .4, 1.25])
+        self.I_COEFF_FOR: np.ndarray = np.array([.05, .05, .05])
+        self.D_COEFF_FOR: np.ndarray = np.array([.2, .2, .5])
+        self.P_COEFF_TOR: np.ndarray = np.array([70000., 70000., 60000.])
+        self.I_COEFF_TOR: np.ndarray = np.array([.0, .0, 500.])
+        self.D_COEFF_TOR: np.ndarray = np.array([20000., 20000., 12000.])
+        self.PWM2RPM_SCALE: float = 0.2685
+        self.PWM2RPM_CONST: float = 4070.3
+        self.MIN_PWM: int = 20000
+        self.MAX_PWM: int = 65535
         if self.DRONE_MODEL == DroneModel.CF2X:
-            self.MIXER_MATRIX = np.array([ 
+            self.MIXER_MATRIX: np.ndarray = np.array([ 
                                     [-.5, -.5, -1],
                                     [-.5,  .5,  1],
                                     [.5, .5, -1],
                                     [.5, -.5,  1]
                                     ])
         elif self.DRONE_MODEL == DroneModel.CF2P:
-            self.MIXER_MATRIX = np.array([
+            self.MIXER_MATRIX: np.ndarray = np.array([
                                     [0, -1,  -1],
                                     [+1, 0, 1],
                                     [0,  1,  -1],
@@ -66,7 +66,7 @@ class DSLPIDControl(BaseControl):
 
     ################################################################################
 
-    def reset(self):
+    def reset(self) -> None:
         """Resets the control classes.
 
         The previous step's and integral errors for both position and attitude are set to zero.
@@ -84,16 +84,16 @@ class DSLPIDControl(BaseControl):
     ################################################################################
     
     def computeControl(self,
-                       control_timestep,
-                       cur_pos,
-                       cur_quat,
-                       cur_vel,
-                       cur_ang_vel,
-                       target_pos,
-                       target_rpy=np.zeros(3),
-                       target_vel=np.zeros(3),
-                       target_rpy_rates=np.zeros(3)
-                       ):
+                       control_timestep: float,
+                       cur_pos: np.ndarray,
+                       cur_quat: np.ndarray,
+                       cur_vel: np.ndarray,
+                       cur_ang_vel: np.ndarray,
+                       target_pos: np.ndarray,
+                       target_rpy: np.ndarray=np.zeros(3),
+                       target_vel: np.ndarray=np.zeros(3),
+                       target_rpy_rates: np.ndarray=np.zeros(3)
+                       ) -> tuple[np.ndarray, np.ndarray, float]:
         """Computes the PID control action (as RPMs) for a single drone.
 
         This methods sequentially calls `_dslPIDPositionControl()` and `_dslPIDAttitudeControl()`.
@@ -154,14 +154,14 @@ class DSLPIDControl(BaseControl):
     ################################################################################
 
     def _dslPIDPositionControl(self,
-                               control_timestep,
-                               cur_pos,
-                               cur_quat,
-                               cur_vel,
-                               target_pos,
-                               target_rpy,
-                               target_vel
-                               ):
+                               control_timestep: float,
+                               cur_pos: np.ndarray,
+                               cur_quat: np.ndarray,
+                               cur_vel: np.ndarray,
+                               target_pos: np.ndarray,
+                               target_rpy: np.ndarray,
+                               target_vel: np.ndarray
+                               ) -> tuple[float, np.ndarray, np.ndarray]:
         """DSL's CF2.x PID position control.
 
         Parameters
@@ -187,7 +187,7 @@ class DSLPIDControl(BaseControl):
             The target thrust along the drone z-axis.
         ndarray
             (3,1)-shaped array of floats containing the target roll, pitch, and yaw.
-        float
+        ndarray
             The current position error.
 
         """
@@ -217,12 +217,12 @@ class DSLPIDControl(BaseControl):
     ################################################################################
 
     def _dslPIDAttitudeControl(self,
-                               control_timestep,
-                               thrust,
-                               cur_quat,
-                               target_euler,
-                               target_rpy_rates
-                               ):
+                               control_timestep: float,
+                               thrust: float,
+                               cur_quat: np.ndarray,
+                               target_euler: np.ndarray,
+                               target_rpy_rates: np.ndarray
+                               ) -> np.ndarray:
         """DSL's CF2.x PID attitude control.
 
         Parameters
@@ -272,8 +272,8 @@ class DSLPIDControl(BaseControl):
     ################################################################################
 
     def _one23DInterface(self,
-                         thrust
-                         ):
+                         thrust: np.ndarray
+                         ) -> np.ndarray:
         """Utility function interfacing 1, 2, or 3D thrust input use cases.
 
         Parameters
