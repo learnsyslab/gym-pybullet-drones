@@ -7,7 +7,7 @@ from scipy.optimize import nnls
 
 ################################################################################
 
-def sync(i, start_time, timestep):
+def sync(i: int, start_time: float, timestep: float) -> None:
     """Syncs the stepped simulation with the wall-clock.
 
     Function `sync` calls time.sleep() to pause a for-loop
@@ -17,7 +17,7 @@ def sync(i, start_time, timestep):
     ----------
     i : int
         Current simulation iteration.
-    start_time : timestamp
+    start_time : timestamp (float)
         Timestamp of the simulation start.
     timestep : float
         Desired, wall-clock step of the simulation's rendering.
@@ -30,7 +30,7 @@ def sync(i, start_time, timestep):
 
 ################################################################################
 
-def str2bool(val):
+def str2bool(val: str | bool) -> bool:
     """Converts a string into a boolean.
 
     Parameters
