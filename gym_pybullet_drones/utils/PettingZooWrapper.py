@@ -23,6 +23,7 @@ Example
 import numpy as np
 from gymnasium import spaces
 from pettingzoo import ParallelEnv
+from typing import Any, Optional
 
 from gym_pybullet_drones.envs.BaseRLAviary import BaseRLAviary
 from gym_pybullet_drones.utils.enums import ObservationType
@@ -43,16 +44,17 @@ class PettingZooWrapper(ParallelEnv):
 
     """
 
-    metadata = {"name": "gym_pybullet_drones_v0",
-                "render_modes": ["human"],
-                "is_parallelizable": True,
-                }
+    metadata: dict[str, Any] = {
+        "name": "gym_pybullet_drones_v0",
+        "render_modes": ["human"],
+        "is_parallelizable": True,
+    }
 
     ################################################################################
 
     def __init__(self,
                  aviary: BaseRLAviary
-                 ):
+                 ) -> None:
         """Initialization of the wrapper.
 
         Parameters
@@ -64,11 +66,11 @@ class PettingZooWrapper(ParallelEnv):
         """
         if not isinstance(aviary, BaseRLAviary):
             raise TypeError("PettingZooWrapper expects a BaseRLAviary subclass, got "+type(aviary).__name__)
-        self.aviary = aviary
-        self.NUM_DRONES = aviary.NUM_DRONES
-        self.possible_agents = ["drone_"+str(i) for i in range(self.NUM_DRONES)]
-        self.agents = []
-        self.render_mode = "human" if aviary.GUI else None
+        self.aviary: BaseRLAviary = aviary
+        self.NUM_DRONES: int = aviary.NUM_DRONES
+        self.possible_agents: list[str] = ["drone_"+str(i) for i in range(self.NUM_DRONES)]
+        self.agents: list[str] = []
+        self.render_mode: Optional[str] = "human" if aviary.GUI else None
         #### Split the stacked spaces into per-drone spaces ########
         self._observation_spaces = {a: self._agentSpace(aviary.observation_space, i)
                                     for i, a in enumerate(self.possible_agents)}
@@ -86,16 +88,16 @@ class PettingZooWrapper(ParallelEnv):
     ################################################################################
 
     @staticmethod
-    def _agentSpace(space, i):
+    def _agentSpace(space, i: int) -> spaces.Box | spaces.Dict:
         """Returns the slice of a stacked (NUM_DRONES, ...) space belonging to drone `i`."""
         if isinstance(space, spaces.Dict):
             return spaces.Dict({k: PettingZooWrapper._agentSpace(s, i) for k, s in space.spaces.items()})
         return spaces.Box(low=space.low[i], high=space.high[i], dtype=space.dtype)
 
-    def observation_space(self, agent):
+    def observation_space(self, agent: str):
         return self._observation_spaces[agent]
 
-    def action_space(self, agent):
+    def action_space(self, agent: str):
         return self._action_spaces[agent]
 
     ################################################################################
@@ -111,7 +113,7 @@ class PettingZooWrapper(ParallelEnv):
                 out[a] = np.asarray(obs[i], dtype=space.dtype)
         return out
 
-    def _perAgent(self, value, agents):
+    def _perAgent(self, value, agents: list[str]):
         """Broadcasts a team-level value to all agents, or passes through per-agent values."""
         if isinstance(value, dict):
             return {a: value[a] for a in agents}
@@ -125,8 +127,8 @@ class PettingZooWrapper(ParallelEnv):
     ################################################################################
 
     def reset(self,
-              seed=None,
-              options=None
+              seed: Optional[int] = None,
+              options: Optional[dict] = None
               ):
         """Resets the aviary and returns per-agent observations and infos."""
         obs, info = self.aviary.reset(seed=seed, options=options)
@@ -137,8 +139,8 @@ class PettingZooWrapper(ParallelEnv):
     ################################################################################
 
     def step(self,
-             actions
-             ):
+             actions: dict[str, np.ndarray]
+             ) -> tuple[dict, dict, dict, dict, dict]:
         """Steps all drones at once.
 
         Parameters
@@ -171,7 +173,7 @@ class PettingZooWrapper(ParallelEnv):
 
     ################################################################################
 
-    def state(self):
+    def state(self) -> np.ndarray:
         """Returns the global state: all drones' kinematic observations, flattened.
 
         Only available with `ObservationType.KIN`.
@@ -181,8 +183,8 @@ class PettingZooWrapper(ParallelEnv):
             raise NotImplementedError("state() is only available with ObservationType.KIN")
         return np.asarray(self._last_obs, dtype=np.float32).flatten()
 
-    def render(self):
+    def render(self) -> None:
         return self.aviary.render()
 
-    def close(self):
+    def close(self) -> None:
         self.aviary.close()
