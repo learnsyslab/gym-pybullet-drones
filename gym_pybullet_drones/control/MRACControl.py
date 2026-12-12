@@ -15,33 +15,33 @@ class MRACControl(BaseControl):
         Based on the implementation of https://github.com/caoty777/Quadcoptor-Adaptive-Flight-Control
     """
 
-    def __init__(self, drone_model: DroneModel, g: float = 9.8):
+    def __init__(self, drone_model: DroneModel, g: float = 9.8) -> None:
         super().__init__(drone_model=drone_model, g=g)
         if self.DRONE_MODEL not in [DroneModel.CF2X, DroneModel.CF2P, DroneModel.RACE]:
             raise ValueError("MRAC requires DroneModel.CF2X or DroneModel.CF2P or DroneModel.RACE")
-        self.Ixx = self._getURDFParameter("ixx")
-        self.Iyy = self._getURDFParameter("iyy")
-        self.Izz = self._getURDFParameter("izz")
-        self.J = np.diag([self.Ixx, self.Iyy, self.Izz])
-        self.mass = self._getURDFParameter("m")
-        self.l = self._getURDFParameter("arm")
-        self.g = g
-        self.PWM2RPM_SCALE = 0.2685
-        self.PWM2RPM_CONST = 4070.3
-        self.MIN_PWM = 20000
-        self.MAX_PWM = 65535
-        self.Ka = self.KF
-        self.Km = self.KM
+        self.Ixx: float = self._getURDFParameter("ixx")
+        self.Iyy: float = self._getURDFParameter("iyy")
+        self.Izz: float = self._getURDFParameter("izz")
+        self.J: np.ndarray = np.diag([self.Ixx, self.Iyy, self.Izz])
+        self.mass: float = self._getURDFParameter("m")
+        self.l: float = self._getURDFParameter("arm")
+        self.g: float = g
+        self.PWM2RPM_SCALE: float = 0.2685
+        self.PWM2RPM_CONST: float = 4070.3
+        self.MIN_PWM: int = 20000
+        self.MAX_PWM: int = 65535
+        self.Ka: float = self.KF
+        self.Km: float = self.KM
 
         if self.DRONE_MODEL == DroneModel.CF2X or self.DRONE_MODEL == DroneModel.RACE:
-            self.MIXER_MATRIX = np.array([ 
+            self.MIXER_MATRIX: np.ndarray = np.array([ 
                                     [-.5, -.5, -1],
                                     [-.5,  .5,  1],
                                     [.5, .5, -1],
                                     [.5, -.5,  1]
                                     ])
         elif self.DRONE_MODEL == DroneModel.CF2P:
-            self.MIXER_MATRIX = np.array([
+            self.MIXER_MATRIX: np.ndarray = np.array([
                                     [0, -1,  -1],
                                     [+1, 0, 1],
                                     [0,  1,  -1],
@@ -52,7 +52,7 @@ class MRACControl(BaseControl):
         self.Xm = np.zeros((12))
         self.reset()
 
-    def _compute_K(self, psi=0):
+    def _compute_K(self, psi: float=0) -> tuple[np.ndarray, np.ndarray]:
         """x = x, y, z, phi, theta, psi, x_dot, y_dot, z_dot, p, q, r
             u = [w1^2, w2^2, w3^2, w4^2] or [thrust, tx, ty, tz]
         """
@@ -102,19 +102,20 @@ class MRACControl(BaseControl):
         Kr = np.eye(4) 
         return Kx, Kr
 
-    def reset(self):
+    def reset(self) -> None:
         super().reset()
 
     def computeControl(self,
-                       control_timestep,
-                       cur_pos,
-                       cur_quat,
-                       cur_vel,
-                       cur_ang_vel,
-                       target_pos,
-                       target_rpy=np.zeros(3),
-                       target_vel=np.zeros(3),
-                       target_rpy_rates=np.zeros(3)):
+                       control_timestep: float,
+                       cur_pos: np.ndarray,
+                       cur_quat: np.ndarray,
+                       cur_vel: np.ndarray,
+                       cur_ang_vel: np.ndarray,
+                       target_pos: np.ndarray,
+                       target_rpy: np.ndarray=np.zeros(3),
+                       target_vel: np.ndarray=np.zeros(3),
+                       target_rpy_rates: np.ndarray=np.zeros(3)
+                       ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         
         cur_rpy = np.array(p.getEulerFromQuaternion(cur_quat))
         cur_ang_vel = Rotation.from_euler('XYZ', cur_rpy).inv().apply(cur_ang_vel) # Convert angular velocity to body frame
