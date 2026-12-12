@@ -876,7 +876,8 @@ class BaseAviary(gym.Env):
         #### Store the roll, pitch, yaw rates for the next step ####
         self.rpy_rates[nth_drone,:] = rpy_rates
 
-    def _integrateQ(self, quat, omega, dt):
+    @staticmethod
+    def _integrateQ(quat, omega, dt):
         omega_norm = np.linalg.norm(omega)
         p, q, r = omega
         if np.isclose(omega_norm, 0):
