@@ -5,6 +5,8 @@ from importlib.resources import files
 import socket 
 import struct
 
+from typing import Optional
+
 from transforms3d.quaternions import rotate_vector, qconjugate, mat2quat, qmult
 from transforms3d.utils import normalized_vector
 
@@ -23,7 +25,7 @@ class CTBRControl:
     def __init__(self,
                  drone_model: DroneModel,
                  g: float=9.8
-                 ):
+                 ) -> None:
         """Common control classes __init__ method.
 
         Parameters
@@ -35,20 +37,20 @@ class CTBRControl:
 
         """
         #### Set general use constants #############################
-        self.DRONE_MODEL = drone_model
+        self.DRONE_MODEL: DroneModel = drone_model
         """DroneModel: The type of drone to control."""
-        self.GRAVITY = g*self._getURDFParameter('m')
+        self.GRAVITY: float = g*self._getURDFParameter('m')
         """float: The gravitational force (M*g) acting on each drone."""
-        self.KF = self._getURDFParameter('kf')
+        self.KF: float = self._getURDFParameter('kf')
         """float: The coefficient converting RPMs into thrust."""
-        self.KM = self._getURDFParameter('km')
+        self.KM: float = self._getURDFParameter('km')
         """float: The coefficient converting RPMs into torque."""
         
         self.reset()
 
     ################################################################################
 
-    def reset(self):
+    def reset(self) -> None:
         """Reset the control classes.
 
         A general use counter is set to zero.
@@ -59,13 +61,13 @@ class CTBRControl:
     ################################################################################
 
     def computeControlFromState(self,
-                                control_timestep,
-                                state,
-                                target_pos,
-                                target_rpy=np.zeros(3),
-                                target_vel=np.zeros(3),
-                                target_rpy_rates=np.zeros(3)
-                                ):
+                                control_timestep: float,
+                                state: np.ndarray,
+                                target_pos: np.ndarray,
+                                target_rpy: np.ndarray=np.zeros(3),
+                                target_vel: np.ndarray=np.zeros(3),
+                                target_rpy_rates: np.ndarray=np.zeros(3)
+                                ) -> tuple:
         """Interface method using `computeControl`.
 
         It can be used to compute a control action directly from the value of key "state"
@@ -101,16 +103,16 @@ class CTBRControl:
     ################################################################################
 
     def computeControl(self,
-                       control_timestep,
-                       cur_pos,
-                       cur_quat,
-                       cur_vel,
-                       cur_ang_vel,
-                       target_pos,
-                       target_rpy=np.zeros(3),
-                       target_vel=np.zeros(3),
-                       target_rpy_rates=np.zeros(3)
-                       ):
+                       control_timestep: float,
+                       cur_pos: np.ndarray,
+                       cur_quat: np.ndarray,
+                       cur_vel: np.ndarray,
+                       cur_ang_vel: np.ndarray,
+                       target_pos: np.ndarray,
+                       target_rpy: np.ndarray=np.zeros(3),
+                       target_vel: np.ndarray=np.zeros(3),
+                       target_rpy_rates: np.ndarray=np.zeros(3)
+                       ) -> tuple:
         """Abstract method to compute the control action for a single drone.
 
         It must be implemented by each subclass of `BaseControl`.
@@ -170,13 +172,13 @@ class CTBRControl:
 ################################################################################
 
     def setPIDCoefficients(self,
-                           p_coeff_pos=None,
-                           i_coeff_pos=None,
-                           d_coeff_pos=None,
-                           p_coeff_att=None,
-                           i_coeff_att=None,
-                           d_coeff_att=None
-                           ):
+                           p_coeff_pos: Optional[np.ndarray]=None,
+                           i_coeff_pos: Optional[np.ndarray]=None,
+                           d_coeff_pos: Optional[np.ndarray]=None,
+                           p_coeff_att: Optional[np.ndarray]=None,
+                           i_coeff_att: Optional[np.ndarray]=None,
+                           d_coeff_att: Optional[np.ndarray]=None
+                           ) -> None:
         """Sets the coefficients of a PID controller.
 
         This method throws an error message and exist is the coefficients
@@ -213,7 +215,7 @@ class CTBRControl:
     
     def _getURDFParameter(self,
                           parameter_name: str
-                          ):
+                          ) -> Optional[float]:
         """Reads a parameter from a drone's URDF file.
 
         This method is nothing more than a custom XML parser for the .urdf
