@@ -22,7 +22,7 @@ class Logger:
                  num_drones: int=1,
                  duration_sec: int=0,
                  colab: bool=False,
-                 ):
+                 ) -> None:
         """Logger class __init__ method.
 
         Note: the order in which information is stored by Logger.log() is not the same
@@ -38,16 +38,16 @@ class Logger:
             Used to preallocate the log arrays (improves performance).
 
         """
-        self.COLAB = colab
-        self.OUTPUT_FOLDER = output_folder
+        self.COLAB: bool = colab
+        self.OUTPUT_FOLDER: str = output_folder
         if not os.path.exists(self.OUTPUT_FOLDER):
             os.mkdir(self.OUTPUT_FOLDER)
-        self.LOGGING_FREQ_HZ = logging_freq_hz
-        self.NUM_DRONES = num_drones
-        self.PREALLOCATED_ARRAYS = False if duration_sec == 0 else True
+        self.LOGGING_FREQ_HZ: int = logging_freq_hz
+        self.NUM_DRONES: int = num_drones
+        self.PREALLOCATED_ARRAYS: bool = False if duration_sec == 0 else True
         self.counters = np.zeros(num_drones)
         self.timestamps = np.zeros((num_drones, duration_sec*self.LOGGING_FREQ_HZ))
-        #### Note: this is the suggest information to log ##############################
+        #### Note: this is the suggested information to log ############################
         self.states = np.zeros((num_drones, 16, duration_sec*self.LOGGING_FREQ_HZ)) #### 16 states: pos_x,
                                                                                                   # pos_y,
                                                                                                   # pos_z,
@@ -64,7 +64,7 @@ class Logger:
                                                                                                   # rpm1,
                                                                                                   # rpm2,
                                                                                                   # rpm3
-        #### Note: this is the suggest information to log ##############################
+        #### Note: this is the suggested information to log ############################
         self.controls = np.zeros((num_drones, 12, duration_sec*self.LOGGING_FREQ_HZ)) #### 12 control targets: pos_x,
                                                                                                              # pos_y,
                                                                                                              # pos_z,
@@ -82,10 +82,10 @@ class Logger:
 
     def log(self,
             drone: int,
-            timestamp,
-            state,
+            timestamp: float,
+            state: np.ndarray,
             control=np.zeros(12)
-            ):
+            ) -> None:
         """Logs entries for a single simulation step, of a single drone.
 
         Parameters
@@ -120,7 +120,7 @@ class Logger:
 
     ################################################################################
 
-    def save(self):
+    def save(self) -> None:
         """Save the logs to file.
         """
         with open(os.path.join(self.OUTPUT_FOLDER, "save-flight-"+datetime.now().strftime("%m.%d.%Y_%H.%M.%S")+".npy"), 'wb') as out_file:
@@ -130,7 +130,7 @@ class Logger:
 
     def save_as_csv(self,
                     comment: str=""
-                    ):
+                    ) -> None:
         """Save the logs---on your Desktop---as comma separated values.
 
         Parameters
@@ -202,7 +202,7 @@ class Logger:
 
     ################################################################################
     
-    def plot(self, pwm=False):
+    def plot(self, pwm: bool = False) -> None:
         """Logs entries for a single simulation step, of a single drone.
 
         Parameters
