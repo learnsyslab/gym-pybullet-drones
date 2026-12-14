@@ -36,7 +36,9 @@ class BaseAviary(gym.Env):
                  obstacles=False,
                  user_debug_gui=True,
                  vision_attributes=False,
-                 output_folder='results'
+                 output_folder='results',
+                 motor_time_constant: float=0.,
+                 motor_delay: float=0.
                  ):
         """Initialization of a generic aviary environment.
 
@@ -68,6 +70,12 @@ class BaseAviary(gym.Env):
             Whether to draw the drones' axes and the GUI RPMs sliders.
         vision_attributes : bool, optional
             Whether to allocate the attributes needed by vision-based aviary subclasses.
+        motor_time_constant : float, optional
+            Time constant (in seconds) of a first-order lag between the commanded and the actual
+            motor RPMs, e.g. ~0.072 for a Crazyflie 2.x; 0 (default) applies commands instantly.
+        motor_delay : float, optional
+            Pure delay (in seconds) before a commanded RPM reaches the motors, rounded to
+            the nearest multiple of the physics timestep 1/pyb_freq; 0 (default) for no delay.
 
         """
         #### Constants #############################################
@@ -81,6 +89,13 @@ class BaseAviary(gym.Env):
         self.PYB_STEPS_PER_CTRL = int(self.PYB_FREQ / self.CTRL_FREQ)
         self.CTRL_TIMESTEP = 1. / self.CTRL_FREQ
         self.PYB_TIMESTEP = 1. / self.PYB_FREQ
+        #### Motor response model ##################################
+        if motor_time_constant < 0 or motor_delay < 0:
+            raise ValueError('[ERROR] in BaseAviary.__init__(), motor_time_constant and motor_delay must be non-negative.')
+        self.MOTOR_TIME_CONSTANT = motor_time_constant
+        self.MOTOR_DELAY_STEPS = int(round(motor_delay * self.PYB_FREQ))
+        if motor_delay > 0 and self.MOTOR_DELAY_STEPS == 0:
+            print('[WARNING] in BaseAviary.__init__(), motor_delay is shorter than half a physics step (1/pyb_freq) and is ignored.')
         #### Parameters ############################################
         self.NUM_DRONES = num_drones
         self.NEIGHBOURHOOD_RADIUS = neighbourhood_radius
@@ -347,31 +362,35 @@ class BaseAviary(gym.Env):
             #### Between aggregate steps for certain types of update ###
             if self.PYB_STEPS_PER_CTRL > 1 and self.PHYSICS in [Physics.DYN, Physics.PYB_GND, Physics.PYB_DRAG, Physics.PYB_DW, Physics.PYB_GND_DRAG_DW]:
                 self._updateAndStoreKinematicInformation()
+            #### The commanded RPMs go through the motor model, if any #
+            rpm = self._motorResponse(clipped_action)
             #### Step the simulation using the desired physics update ##
             for i in range (self.NUM_DRONES):
                 if self.PHYSICS == Physics.PYB:
-                    self._physics(clipped_action[i, :], i)
+                    self._physics(rpm[i, :], i)
                 elif self.PHYSICS == Physics.DYN:
-                    self._dynamics(clipped_action[i, :], i)
+                    self._dynamics(rpm[i, :], i)
                 elif self.PHYSICS == Physics.PYB_GND:
-                    self._physics(clipped_action[i, :], i)
-                    self._groundEffect(clipped_action[i, :], i)
+                    self._physics(rpm[i, :], i)
+                    self._groundEffect(rpm[i, :], i)
                 elif self.PHYSICS == Physics.PYB_DRAG:
-                    self._physics(clipped_action[i, :], i)
-                    self._drag(self.last_clipped_action[i, :], i)
+                    self._physics(rpm[i, :], i)
+                    self._drag(self.motor_rpm[i, :], i)
                 elif self.PHYSICS == Physics.PYB_DW:
-                    self._physics(clipped_action[i, :], i)
+                    self._physics(rpm[i, :], i)
                     self._downwash(i)
                 elif self.PHYSICS == Physics.PYB_GND_DRAG_DW:
-                    self._physics(clipped_action[i, :], i)
-                    self._groundEffect(clipped_action[i, :], i)
-                    self._drag(self.last_clipped_action[i, :], i)
+                    self._physics(rpm[i, :], i)
+                    self._groundEffect(rpm[i, :], i)
+                    self._drag(self.motor_rpm[i, :], i)
                     self._downwash(i)
             #### PyBullet computes the new state, unless Physics.DYN ###
             if self.PHYSICS != Physics.DYN:
                 p.stepSimulation(physicsClientId=self.CLIENT)
-            #### Save the last applied action (e.g. to compute drag) ###
+            #### Save the last commanded action and the RPMs applied ###
+            #### by the motors (e.g. to compute drag) ##################
             self.last_clipped_action = clipped_action
+            self.motor_rpm = rpm
         #### Update and store the drones kinematic information #####
         self._updateAndStoreKinematicInformation()
         #### Prepare the return values #############################
@@ -468,6 +487,8 @@ class BaseAviary(gym.Env):
         self.USE_GUI_RPM=False
         self.last_input_switch = 0
         self.last_clipped_action = np.zeros((self.NUM_DRONES, 4))
+        self.motor_rpm = np.zeros((self.NUM_DRONES, 4))
+        self.motor_cmd_buffer = collections.deque([np.zeros((self.NUM_DRONES, 4))] * self.MOTOR_DELAY_STEPS)
         self.gui_input = np.zeros(4)
         #### Initialize the drones kinematic information ###########
         self.pos = np.zeros((self.NUM_DRONES, 3))
@@ -709,6 +730,38 @@ class BaseAviary(gym.Env):
                               flags=p.LINK_FRAME,
                               physicsClientId=self.CLIENT
                               )
+
+    ################################################################################
+
+    def _motorResponse(self,
+                       rpm_cmd
+                       ):
+        """Motor response model, from commanded to applied RPMs, for one physics step.
+
+        Applies the optional pure delay (`motor_delay`) and first-order
+        lag (`motor_time_constant`) set in the constructor; without them,
+        the commanded RPMs are applied as they are. The motors start from
+        0 RPM at every reset.
+
+        Parameters
+        ----------
+        rpm_cmd : ndarray
+            (NUM_DRONES, 4)-shaped array containing the commanded RPMs of each drone's motors.
+
+        Returns
+        -------
+        ndarray
+            (NUM_DRONES, 4)-shaped array containing the RPMs applied by each drone's motors.
+
+        """
+        if self.MOTOR_DELAY_STEPS > 0:
+            self.motor_cmd_buffer.append(rpm_cmd)
+            rpm_cmd = self.motor_cmd_buffer.popleft()
+        if self.MOTOR_TIME_CONSTANT > 0:
+            #### Exact discretization of the first-order lag ###########
+            alpha = 1 - np.exp(-self.PYB_TIMESTEP / self.MOTOR_TIME_CONSTANT)
+            return self.motor_rpm + alpha * (rpm_cmd - self.motor_rpm)
+        return rpm_cmd
 
     ################################################################################
 
