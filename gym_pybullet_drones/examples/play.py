@@ -75,7 +75,10 @@ def play(model_path=DEFAULT_MODEL_PATH, multiagent=DEFAULT_MA, gui=DEFAULT_GUI):
     logger.plot()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run a trained PPO policy in PyBullet drones environment.")
+    parser = argparse.ArgumentParser(
+        description="Run a trained PPO policy in PyBullet drones environment.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
     parser.add_argument('--model_path', type=str, default=DEFAULT_MODEL_PATH, help='Path to saved policy zip file')
     parser.add_argument('--multiagent', type=bool, default=DEFAULT_MA, help='Whether to use MultiHoverAviary')
     parser.add_argument('--gui', type=bool, default=DEFAULT_GUI, help='Enable GUI rendering')
