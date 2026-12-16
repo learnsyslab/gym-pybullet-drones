@@ -1,6 +1,6 @@
-from enum import Enum
+from enum import StrEnum, IntEnum
 
-class DroneModel(Enum):
+class DroneModel(StrEnum):
     """Drone models enumeration class."""
 
     CF2X = "cf2x"   # Bitcraze Craziflie 2.0 in the X configuration
@@ -10,7 +10,7 @@ class DroneModel(Enum):
 
 ################################################################################
 
-class Physics(Enum):
+class Physics(StrEnum):
     """Physics implementations enumeration class."""
 
     PYB = "pyb"                         # Base PyBullet physics update
@@ -22,7 +22,7 @@ class Physics(Enum):
 
 ################################################################################
 
-class ImageType(Enum):
+class ImageType(IntEnum):
     """Camera capture image type enumeration class."""
 
     RGB = 0     # Red, green, blue (and alpha)
@@ -32,7 +32,7 @@ class ImageType(Enum):
 
 ################################################################################
 
-class ActionType(Enum):
+class ActionType(StrEnum):
     """Action type enumeration class."""
     RPM = "rpm"                 # RPMS
     PID = "pid"                 # PID control
@@ -42,7 +42,7 @@ class ActionType(Enum):
 
 ################################################################################
 
-class ObservationType(Enum):
+class ObservationType(StrEnum):
     """Observation type enumeration class."""
     KIN = "kin"     # Kinematic information (pose, linear and angular velocities)
     RGB = "rgb"     # RGB camera capture in each drone's POV
