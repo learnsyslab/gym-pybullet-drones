@@ -202,15 +202,8 @@ class Logger:
 
     ################################################################################
     
-    def plot(self, pwm=False):
-        """Logs entries for a single simulation step, of a single drone.
-
-        Parameters
-        ----------
-        pwm : bool, optional
-            If True, converts logged RPM into PWM values (for Crazyflies).
-
-        """
+    def plot(self):
+        """Plot the logged flight data and motor speeds in RPM."""
         #### Loop over colors and line styles ######################
         plt.rc('axes', prop_cycle=(cycler('color', ['r', 'g', 'b', 'y']) + cycler('linestyle', ['-', '--', ':', '-.'])))
         fig, axs = plt.subplots(10, 2)
@@ -318,46 +311,13 @@ class Logger:
         axs[row, col].set_xlabel('time')
         axs[row, col].set_ylabel('ydot (rad/s)')
 
-        ### This IF converts RPM into PWM for all drones ###########
-        #### except drone_0 (only used in examples/compare.py) #####
-        for j in range(self.NUM_DRONES):
-            for i in range(12,16):
-                if pwm and j > 0:
-                    self.states[j, i, :] = (self.states[j, i, :] - 4070.3) / 0.2685
-
         #### RPMs ##################################################
-        row = 6
-        for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 12, :], label="drone_"+str(j))
-        axs[row, col].set_xlabel('time')
-        if pwm:
-            axs[row, col].set_ylabel('PWM0')
-        else:
-            axs[row, col].set_ylabel('RPM0')
-        row = 7
-        for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 13, :], label="drone_"+str(j))
-        axs[row, col].set_xlabel('time')
-        if pwm:
-            axs[row, col].set_ylabel('PWM1')
-        else:
-            axs[row, col].set_ylabel('RPM1')
-        row = 8
-        for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 14, :], label="drone_"+str(j))
-        axs[row, col].set_xlabel('time')
-        if pwm:
-            axs[row, col].set_ylabel('PWM2')
-        else:
-            axs[row, col].set_ylabel('RPM2')
-        row = 9
-        for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 15, :], label="drone_"+str(j))
-        axs[row, col].set_xlabel('time')
-        if pwm:
-            axs[row, col].set_ylabel('PWM3')
-        else:
-            axs[row, col].set_ylabel('RPM3')
+        for motor in range(4):
+            row = 6 + motor
+            for j in range(self.NUM_DRONES):
+                axs[row, col].plot(t, self.states[j, 12 + motor, :], label="drone_"+str(j))
+            axs[row, col].set_xlabel('time')
+            axs[row, col].set_ylabel('RPM'+str(motor))
 
         #### Drawing options #######################################
         for i in range (10):
