@@ -318,17 +318,16 @@ class Logger:
         axs[row, col].set_xlabel('time')
         axs[row, col].set_ylabel('ydot (rad/s)')
 
-        ### This IF converts RPM into PWM for all drones ###########
-        #### except drone_0 (only used in examples/compare.py) #####
-        for j in range(self.NUM_DRONES):
-            for i in range(12,16):
-                if pwm and j > 0:
-                    self.states[j, i, :] = (self.states[j, i, :] - 4070.3) / 0.2685
+        # Preserve the drone 0 reference trace without modifying logged RPMs.
+        motors = self.states[:, 12:16, :]
+        if pwm:
+            motors = motors.copy()
+            motors[1:] = (motors[1:] - 4070.3) / 0.2685
 
         #### RPMs ##################################################
         row = 6
         for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 12, :], label="drone_"+str(j))
+            axs[row, col].plot(t, motors[j, 0, :], label="drone_"+str(j))
         axs[row, col].set_xlabel('time')
         if pwm:
             axs[row, col].set_ylabel('PWM0')
@@ -336,7 +335,7 @@ class Logger:
             axs[row, col].set_ylabel('RPM0')
         row = 7
         for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 13, :], label="drone_"+str(j))
+            axs[row, col].plot(t, motors[j, 1, :], label="drone_"+str(j))
         axs[row, col].set_xlabel('time')
         if pwm:
             axs[row, col].set_ylabel('PWM1')
@@ -344,7 +343,7 @@ class Logger:
             axs[row, col].set_ylabel('RPM1')
         row = 8
         for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 14, :], label="drone_"+str(j))
+            axs[row, col].plot(t, motors[j, 2, :], label="drone_"+str(j))
         axs[row, col].set_xlabel('time')
         if pwm:
             axs[row, col].set_ylabel('PWM2')
@@ -352,7 +351,7 @@ class Logger:
             axs[row, col].set_ylabel('RPM2')
         row = 9
         for j in range(self.NUM_DRONES):
-            axs[row, col].plot(t, self.states[j, 15, :], label="drone_"+str(j))
+            axs[row, col].plot(t, motors[j, 3, :], label="drone_"+str(j))
         axs[row, col].set_xlabel('time')
         if pwm:
             axs[row, col].set_ylabel('PWM3')
