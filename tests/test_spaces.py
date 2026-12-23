@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
@@ -53,4 +54,16 @@ def test_reset_clears_action_buffer(act):
         env.step(env.action_space.high)
     obs_again, _ = env.reset(seed=0)
     assert (obs_fresh == obs_again).all()
+    env.close()
+
+
+def test_action_buffer_copies_actions():
+    """Overwriting the action array after step() must not change the action history."""
+    env = HoverAviary()
+    env.reset(seed=0)
+    action = np.zeros((1, 4))
+    env.step(action)
+    action[:] = 1
+    obs, *_ = env.step(action)
+    assert obs[0, -8:].tolist() == [0, 0, 0, 0, 1, 1, 1, 1]  # previous action, last action
     env.close()

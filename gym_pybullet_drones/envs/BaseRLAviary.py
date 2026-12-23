@@ -194,7 +194,7 @@ class BaseRLAviary(BaseAviary):
             commanded to the 4 motors of each drone.
 
         """
-        self.action_buffer.append(action)
+        self.action_buffer.append(np.array(action)) # copy, in case the caller reuses its array
         rpm = np.zeros((self.NUM_DRONES,4))
         for k in range(action.shape[0]):
             target = action[k, :]
