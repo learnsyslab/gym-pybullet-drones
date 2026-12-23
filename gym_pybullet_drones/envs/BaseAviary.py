@@ -599,7 +599,7 @@ class BaseAviary(gym.Env):
                                              physicsClientId=self.CLIENT
                                              )
         DRONE_CAM_PRO =  p.computeProjectionMatrixFOV(fov=60.0,
-                                                      aspect=1.0,
+                                                      aspect=self.IMG_RES[0]/self.IMG_RES[1],
                                                       nearVal=self.L,
                                                       farVal=1000.0
                                                       )
