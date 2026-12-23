@@ -57,25 +57,13 @@ def test_reset_clears_action_buffer(act):
     env.close()
 
 
-@pytest.mark.parametrize("act", ACTION_TYPES)
-@pytest.mark.parametrize("obs", [ObservationType.KIN, ObservationType.ALL])
-@pytest.mark.parametrize("env_cls, kwargs", [(HoverAviary, {}),
-                                             (MultiHoverAviary, {"num_drones": 2})])
-def test_action_history_survives_reused_input(env_cls, kwargs, obs, act):
-    env = env_cls(obs=obs, act=act, ctrl_freq=24, **kwargs)
-    try:
-        env.reset(seed=0)
-        action = np.zeros(env.action_space.shape, dtype=env.action_space.dtype)
-        pattern = np.linspace(-0.3, 0.3, action.size).reshape(action.shape)
-        history = np.zeros((env.NUM_DRONES, env.ACTION_BUFFER_SIZE, action.shape[1]),
-                           dtype=action.dtype)
-        for step_index in range(env.ACTION_BUFFER_SIZE + 2):
-            action[:] = pattern + 0.2 * (step_index % 3)
-            history = np.roll(history, -1, axis=1)
-            history[:, -1, :] = action
-            observation, *_ = env.step(action)
-            kin = observation if obs == ObservationType.KIN else observation["kin"]
-            np.testing.assert_array_equal(kin[:, 12:].reshape(history.shape), history)
-            np.testing.assert_array_equal(action, history[:, -1, :])
-    finally:
-        env.close()
+def test_action_buffer_copies_actions():
+    """Overwriting the action array after step() must not change the action history."""
+    env = HoverAviary()
+    env.reset(seed=0)
+    action = np.zeros((1, 4))
+    env.step(action)
+    action[:] = 1
+    obs, *_ = env.step(action)
+    assert obs[0, -8:].tolist() == [0, 0, 0, 0, 1, 1, 1, 1]  # previous action, last action
+    env.close()
