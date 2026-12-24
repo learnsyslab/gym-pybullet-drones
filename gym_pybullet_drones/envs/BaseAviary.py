@@ -13,6 +13,7 @@ import pybullet as p
 import pybullet_data
 import gymnasium as gym
 from gym_pybullet_drones.utils.enums import DroneModel, Physics, ImageType
+from gym_pybullet_drones.utils.utils import cross
 
 
 class BaseAviary(gym.Env):
@@ -485,10 +486,16 @@ class BaseAviary(gym.Env):
         #### Load ground plane, drone and obstacles models #########
         self.PLANE_ID = p.loadURDF("plane.urdf", physicsClientId=self.CLIENT)
 
+        flags = p.URDF_USE_INERTIA_FROM_FILE
+        #### Parsing the visual mesh takes most of reset() #########
+        #### Skip it if nothing is rendered: physics only needs ####
+        #### mass, inertia, and collision shape in the .urdf file ##
+        if not (self.GUI or self.RECORD or self.VISION_ATTR):
+            flags |= p.URDF_IGNORE_VISUAL_SHAPES
         self.DRONE_IDS = np.array([p.loadURDF(str(files('gym_pybullet_drones') / 'assets' / self.URDF),
                                               self.INIT_XYZS[i,:],
                                               p.getQuaternionFromEuler(self.INIT_RPYS[i,:]),
-                                              flags = p.URDF_USE_INERTIA_FROM_FILE,
+                                              flags = flags,
                                               physicsClientId=self.CLIENT
                                               ) for i in range(self.NUM_DRONES)])
         #### Remove default damping #################################
@@ -797,8 +804,10 @@ class BaseAviary(gym.Env):
         """
         for i in range(self.NUM_DRONES):
             delta_z = self.pos[i, 2] - self.pos[nth_drone, 2]
-            delta_xy = np.linalg.norm(np.array(self.pos[i, 0:2]) - np.array(self.pos[nth_drone, 0:2]))
-            if delta_z > 0 and delta_xy < 10: # Ignore drones more than 10 meters away
+            if delta_z <= 0:
+                continue # Consider only drones above
+            delta_xy = np.linalg.norm(self.pos[i, 0:2] - self.pos[nth_drone, 0:2])
+            if delta_xy < 10: # Ignore drones more than 10 meters away
                 alpha = self.DW_COEFF_1 * (self.PROP_RADIUS/(4*delta_z))**2
                 beta = self.DW_COEFF_2 * delta_z + self.DW_COEFF_3
                 downwash = [0, 0, -alpha * np.exp(-.5*(delta_xy/beta)**2)]
@@ -853,7 +862,7 @@ class BaseAviary(gym.Env):
             x_torque = (forces[1] - forces[3]) * self.L
             y_torque = (-forces[0] + forces[2]) * self.L
         torques = np.array([x_torque, y_torque, z_torque])
-        torques = torques - np.cross(rpy_rates, np.dot(self.J, rpy_rates))
+        torques = torques - cross(rpy_rates, np.dot(self.J, rpy_rates))
         rpy_rates_deriv = np.dot(self.J_INV, torques)
         no_pybullet_dyn_accs = force_world_frame / self.M
         #### Update state ##########################################
@@ -879,7 +888,7 @@ class BaseAviary(gym.Env):
     def _integrateQ(self, quat, omega, dt):
         omega_norm = np.linalg.norm(omega)
         p, q, r = omega
-        if np.isclose(omega_norm, 0):
+        if omega_norm <= 1e-8: # Equivalent to np.isclose(omega_norm, 0)
             return quat
         lambda_ = np.array([
             [ 0,  r, -q, p],

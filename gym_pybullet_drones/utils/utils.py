@@ -3,7 +3,6 @@
 import time
 import argparse
 import numpy as np
-from scipy.optimize import nnls
 
 ################################################################################
 
@@ -27,6 +26,12 @@ def sync(i, start_time, timestep):
         elapsed = time.time() - start_time
         if elapsed < (i*timestep):
             time.sleep(timestep*i - elapsed)
+
+################################################################################
+
+def cross(a, b):
+    """Cross product of two 3D vectors (faster than np.cross() on single vectors)."""
+    return np.array([a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]])
 
 ################################################################################
 

@@ -339,18 +339,12 @@ class BaseRLAviary(BaseAviary):
         if self.OBS_TYPE in (ObservationType.KIN, ObservationType.ALL):
             ############################################################
             #### OBS SPACE OF SIZE 12
-            obs_12 = np.zeros((self.NUM_DRONES,12))
-            for i in range(self.NUM_DRONES):
-                #obs = self._clipAndNormalizeState(self._getDroneStateVector(i))
-                obs = self._getDroneStateVector(i)
-                obs_12[i, :] = np.hstack([obs[0:3], obs[7:10], obs[10:13], obs[13:16]]).reshape(12,)
-            kin = np.array([obs_12[i, :] for i in range(self.NUM_DRONES)]).astype('float32')
-            #### Add action buffer to observation #######################
-            for i in range(self.ACTION_BUFFER_SIZE):
-                kin = np.hstack([kin, np.array([self.action_buffer[i][j, :] for j in range(self.NUM_DRONES)])])
-            #### Match the float32 dtype of the observation space ######
-            #### (the action buffer holds float64 arrays) ##############
-            kin = kin.astype(np.float32)
+            #### kin has one row per drone, equivalent to: #############
+            #### for i in range(NUM_DRONES):
+            ####     kin[i] = [X, Y, Z, R, P, Y, VX, VY, VZ, WX, WY, WZ]
+            ####     for action in action_buffer: # Oldest to newest
+            ####         kin[i] += [*action[i]]
+            kin = np.hstack([self.pos, self.rpy, self.vel, self.ang_v, *self.action_buffer]).astype(np.float32) # Match the dtype of the observation space
 
             if self.OBS_TYPE == ObservationType.KIN: return kin
 
