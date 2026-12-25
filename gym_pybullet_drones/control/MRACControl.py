@@ -117,7 +117,7 @@ class MRACControl(BaseControl):
                        target_rpy_rates=np.zeros(3)):
         
         cur_rpy = np.array(p.getEulerFromQuaternion(cur_quat))
-        cur_ang_vel = Rotation.from_euler('XYZ', cur_rpy).inv().apply(cur_ang_vel) # Convert angular velocity to body frame
+        cur_ang_vel = Rotation.from_quat(cur_quat).inv().apply(cur_ang_vel) # Convert angular velocity to body frame
         
         if self.control_counter == 0:
             self.Xm = np.hstack((cur_pos, cur_rpy, cur_vel, cur_ang_vel)).reshape(12, 1)
