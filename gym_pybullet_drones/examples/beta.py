@@ -111,9 +111,9 @@ def run(
                 float(row["p_z"]),
             ]),
             "vel": np.array([
-                float(row["v_x"]),
-                float(row["v_y"]),
-                float(row["v_z"]),
+                -float(row["v_x"]),
+                -float(row["v_y"]),
+                -float(row["v_z"]),
             ]),
         } for row in csv_reader]))
     action = np.zeros((num_drones,4))
