@@ -111,9 +111,9 @@ def run(
                 float(row["p_z"]),
             ]),
             "vel": np.array([
-                float(row["v_x"]),
-                float(row["v_y"]),
-                float(row["v_z"]),
+                -float(row["v_x"]),
+                -float(row["v_y"]),
+                -float(row["v_z"]),
             ]),
         } for row in csv_reader]))
     action = np.zeros((num_drones,4))
@@ -132,7 +132,8 @@ def run(
                     action[j,:] = ctrl.computeControlFromState(control_timestep=env.CTRL_TIMESTEP,
                                                     state=obs[j],
                                                     target_pos=target["pos"]+[INIT_XYZ[j][0], INIT_XYZ[j][1], 0],
-                                                    target_vel=target["vel"]
+                                                    target_vel=target["vel"],
+                                                    target_rpy=np.array([0, 0, np.pi/4]) # hold 45 degrees of yaw
                                                     )
                 except Exception:
                     break
