@@ -132,7 +132,8 @@ def run(
                     action[j,:] = ctrl.computeControlFromState(control_timestep=env.CTRL_TIMESTEP,
                                                     state=obs[j],
                                                     target_pos=target["pos"]+[INIT_XYZ[j][0], INIT_XYZ[j][1], 0],
-                                                    target_vel=target["vel"]
+                                                    target_vel=target["vel"],
+                                                    target_rpy=np.array([0, 0, np.pi/4]) # hold 45 degrees of yaw
                                                     )
                 except Exception:
                     break
