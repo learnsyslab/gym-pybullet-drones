@@ -156,7 +156,8 @@ class CTBRControl:
         norm_thrust = np.dot(tar_acc, rotate_vector([.0, .0, 1.], cur_quat))
         # Calculate target attitude
         z_body = normalized_vector(tar_acc)
-        x_body = normalized_vector(np.cross(np.array([.0, 1., .0]), z_body))
+        y_yaw = np.array([-np.sin(target_rpy[2]), np.cos(target_rpy[2]), .0])
+        x_body = normalized_vector(np.cross(y_yaw, z_body))
         y_body = normalized_vector(np.cross(z_body, x_body))
         tar_att = mat2quat(np.vstack([x_body, y_body, z_body]).T)
         # Calculate body rates
