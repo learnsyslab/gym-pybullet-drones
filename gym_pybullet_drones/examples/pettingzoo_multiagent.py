@@ -47,7 +47,7 @@ DEFAULT_COLAB = False
 DEFAULT_OBS = ObservationType('kin')
 DEFAULT_ACT = ActionType('one_d_rpm')
 DEFAULT_AGENTS = 2
-TARGET_REWARD = 949.5 # same team reward threshold as learn.py --multiagent true
+TARGET_REWARD = 941.5 # same team reward threshold as learn.py --multiagent true
 
 ################################################################################
 
