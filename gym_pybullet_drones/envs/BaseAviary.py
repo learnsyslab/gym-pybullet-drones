@@ -303,13 +303,16 @@ class BaseAviary(gym.Env):
             # seg = ((seg-np.min(seg)) * 255 / (np.max(seg)-np.min(seg))).astype('uint8')
             # (Image.fromarray(np.reshape(seg, (h, w)))).save(self.IMG_PATH+"frame_"+str(self.FRAME_NUM)+".png")
             self.FRAME_NUM += 1
-        if self.RECORD and not self.GUI and self.VISION_ATTR and self.step_counter%self.IMG_CAPTURE_FREQ == 0:
+        #### Onboard frames, except than for RL aviaries, because ###
+        #### with OBS_TYPE, they are already rendered/saved in ######
+        #### BaseRLAviary._computeObs() and this would render twice #
+        if self.RECORD and not self.GUI and self.VISION_ATTR and not hasattr(self, 'OBS_TYPE') and self.step_counter%self.IMG_CAPTURE_FREQ == 0:
             for i in range(self.NUM_DRONES):
                 self.rgb[i], self.dep[i], self.seg[i] = self._getDroneImages(i)
                 #### Printing observation to PNG frames example ############
                 self._exportImage(img_type=ImageType.RGB, # ImageType.BW, ImageType.DEP, ImageType.SEG
                                 img_input=self.rgb[i],
-                                path=self.ONBOARD_IMG_PATH+"/drone_"+str(i)+"/",
+                                path=os.path.join(self.IMG_PATH, "drone_"+str(i)),
                                 frame_num=int(self.step_counter/self.IMG_CAPTURE_FREQ)
                                 )
         #### Read the GUI's input parameters #######################
@@ -531,11 +534,11 @@ class BaseAviary(gym.Env):
         """
         if self.RECORD:
             #### One folder per episode, microseconds keep it unique ###
-            self.ONBOARD_IMG_PATH = os.path.join(self.OUTPUT_FOLDER, "recording_" + datetime.now().strftime("%m.%d.%Y_%H.%M.%S_%f"))
+            self.IMG_PATH = os.path.join(self.OUTPUT_FOLDER, "recording_" + datetime.now().strftime("%m.%d.%Y_%H.%M.%S_%f"), '')
             os.makedirs(self.OUTPUT_FOLDER, exist_ok=True)
             if self.VISION_ATTR:
                 for i in range(self.NUM_DRONES):
-                    os.makedirs(os.path.join(self.ONBOARD_IMG_PATH, "drone_"+str(i)), exist_ok=True)
+                    os.makedirs(os.path.join(self.IMG_PATH, "drone_"+str(i)), exist_ok=True)
         if self.RECORD and self.GUI:
             self.VIDEO_ID = p.startStateLogging(loggingType=p.STATE_LOGGING_VIDEO_MP4,
                                                 fileName=os.path.join(self.OUTPUT_FOLDER, "video-"+datetime.now().strftime("%m.%d.%Y_%H.%M.%S")+".mp4"),
@@ -543,7 +546,6 @@ class BaseAviary(gym.Env):
                                                 )
         if self.RECORD and not self.GUI:
             self.FRAME_NUM = 0
-            self.IMG_PATH = os.path.join(self.ONBOARD_IMG_PATH, '')
             os.makedirs(os.path.dirname(self.IMG_PATH), exist_ok=True)
     
     ################################################################################
