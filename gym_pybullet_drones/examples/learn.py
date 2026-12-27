@@ -45,26 +45,34 @@ DEFAULT_ACT = ActionType('one_d_rpm') # 'rpm' or 'pid' or 'vel' or 'one_d_rpm' o
 DEFAULT_AGENTS = 2
 DEFAULT_MA = False
 
+def _env_config(multiagent, obs):
+    env_cls = MultiHoverAviary if multiagent else HoverAviary
+    env_kwargs = dict(obs=obs, act=DEFAULT_ACT)
+    if multiagent:
+        env_kwargs["num_drones"] = DEFAULT_AGENTS
+    if obs == ObservationType.RGB:
+        env_kwargs["ctrl_freq"] = 24  # One control step per onboard camera frame.
+    return env_cls, env_kwargs
+
+
+def _target_reward(multiagent, act, ctrl_freq):
+    # Rewards accumulate once per control step. The original targets assume 30 Hz.
+    if act == ActionType.ONE_D_RPM:
+        target = 949.5 if multiagent else 474.
+    else:
+        target = 920. if multiagent else 467.
+    return target * ctrl_freq / 30
+
+
 def run(multiagent=DEFAULT_MA, output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_GUI, plot=True, colab=DEFAULT_COLAB, record_video=DEFAULT_RECORD_VIDEO, local=True):
 
     filename = os.path.join(output_folder, 'save-'+datetime.now().strftime("%m.%d.%Y_%H.%M.%S"))
     if not os.path.exists(filename):
         os.makedirs(filename+'/')
 
-    if not multiagent:
-        train_env = make_vec_env(HoverAviary,
-                                 env_kwargs=dict(obs=DEFAULT_OBS, act=DEFAULT_ACT),
-                                 n_envs=1,
-                                 seed=0
-                                 )
-        eval_env = Monitor(HoverAviary(obs=DEFAULT_OBS, act=DEFAULT_ACT))
-    else:
-        train_env = make_vec_env(MultiHoverAviary,
-                                 env_kwargs=dict(num_drones=DEFAULT_AGENTS, obs=DEFAULT_OBS, act=DEFAULT_ACT),
-                                 n_envs=1,
-                                 seed=0
-                                 )
-        eval_env = Monitor(MultiHoverAviary(num_drones=DEFAULT_AGENTS, obs=DEFAULT_OBS, act=DEFAULT_ACT))
+    env_cls, env_kwargs = _env_config(multiagent, DEFAULT_OBS)
+    train_env = make_vec_env(env_cls, env_kwargs=env_kwargs, n_envs=1, seed=0)
+    eval_env = Monitor(env_cls(**env_kwargs))
 
     #### Check the environment's spaces ########################
     print('[INFO] Action space:', train_env.action_space)
@@ -77,10 +85,7 @@ def run(multiagent=DEFAULT_MA, output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_
                 verbose=1)
 
     #### Target cumulative rewards (problem-dependent) ##########
-    if DEFAULT_ACT == ActionType.ONE_D_RPM:
-        target_reward = 474. if not multiagent else 949.5
-    else:
-        target_reward = 467. if not multiagent else 920.
+    target_reward = _target_reward(multiagent, DEFAULT_ACT, eval_env.unwrapped.CTRL_FREQ)
     callback_on_best = StopTrainingOnRewardThreshold(reward_threshold=target_reward,
                                                      verbose=1)
     eval_callback = EvalCallback(eval_env,
@@ -128,19 +133,8 @@ def run(multiagent=DEFAULT_MA, output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_
     model = PPO.load(path)
 
     #### Show (and record a video of) the model's performance ##
-    if not multiagent:
-        test_env = HoverAviary(gui=gui,
-                               obs=DEFAULT_OBS,
-                               act=DEFAULT_ACT,
-                               record=record_video)
-        test_env_nogui = Monitor(HoverAviary(obs=DEFAULT_OBS, act=DEFAULT_ACT))
-    else:
-        test_env = MultiHoverAviary(gui=gui,
-                                        num_drones=DEFAULT_AGENTS,
-                                        obs=DEFAULT_OBS,
-                                        act=DEFAULT_ACT,
-                                        record=record_video)
-        test_env_nogui = Monitor(MultiHoverAviary(num_drones=DEFAULT_AGENTS, obs=DEFAULT_OBS, act=DEFAULT_ACT))
+    test_env = env_cls(gui=gui, record=record_video, **env_kwargs)
+    test_env_nogui = Monitor(env_cls(**env_kwargs))
     logger = Logger(logging_freq_hz=int(test_env.CTRL_FREQ),
                 num_drones=DEFAULT_AGENTS if multiagent else 1,
                 output_folder=output_folder,
