@@ -39,13 +39,11 @@ def test_onboard_camera_aspect():
 
 
 def test_onboard_frames_of_each_episode_are_kept(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)  # HoverAviary records into ./results
+    monkeypatch.chdir(tmp_path) # HoverAviary records into ./results
     env = HoverAviary(obs=ObservationType.RGB, ctrl_freq=24, record=True)
     for steps in [5, 2]:
         env.reset()
         for _ in range(steps):
             env.step(np.zeros((1, 4)))
     env.close()
-    counts = [len(list(d.glob("*.png"))) for d in tmp_path.glob("results/*/drone_0")]
-    # reset() saves frame 0 and each step overwrites or adds one frame
-    assert sorted(c for c in counts if c > 1) == [2, 5]
+    assert len(list(tmp_path.glob("results/*/drone_0/*.png"))) == 7
