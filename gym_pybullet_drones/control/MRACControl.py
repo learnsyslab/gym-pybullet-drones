@@ -123,12 +123,25 @@ class MRACControl(BaseControl):
             self.Xm = np.hstack((cur_pos, cur_rpy, cur_vel, cur_ang_vel)).reshape(12, 1)
         self.control_counter += 1
 
-        r = np.hstack((target_pos, target_rpy, target_vel, target_rpy_rates)).reshape(12, 1)
-        rt = -self.Kr_ref_gain @ r
+        # The gains and the reference model are linearized at yaw 0, so use x, y in the frame
+        # of the target yaw and yaw as the offset from it, in [-pi, pi]
+        to_yaw_frame = np.eye(12)
+        to_yaw_frame[0:2, 0:2] = to_yaw_frame[6:8, 6:8] = Rotation.from_euler('z', -target_rpy[2]).as_matrix()[0:2, 0:2]
+        yaw_offset = np.zeros((12, 1))
+        yaw_offset[5] = target_rpy[2]
 
-        X_actual = np.hstack((cur_pos, cur_rpy, cur_vel, cur_ang_vel)).reshape(12, 1)
+        def to_local(x):
+            x_local = to_yaw_frame @ (x - yaw_offset)
+            x_local[5] = (x_local[5] + np.pi) % (2 * np.pi) - np.pi
+            return x_local
+
+        r = np.hstack((target_pos, target_rpy, target_vel, target_rpy_rates)).reshape(12, 1)
+        rt = -self.Kr_ref_gain @ to_local(r)
+
+        X_actual = to_local(np.hstack((cur_pos, cur_rpy, cur_vel, cur_ang_vel)).reshape(12, 1))
+        Xm = to_local(self.Xm)
         u = self.Kx.T @ X_actual + self.Kr.T @ rt
-        e = X_actual - self.Xm # TODO plot X_actual and Xm
+        e = X_actual - Xm # TODO plot X_actual and Xm
         Kx_dot = -self.Gamma_x @ X_actual @ e.T @ self.P @ self.Bm
         Kr_dot = -self.Gamma_r @ rt @ e.T @ self.P @ self.Bm
 
@@ -148,7 +161,7 @@ class MRACControl(BaseControl):
         pos_e = target_pos - cur_pos
         rpy_e = target_rpy - cur_rpy
 
-        Xm_dot = self.Am @ self.Xm + self.Bm @ rt
-        self.Xm += Xm_dot*control_timestep
+        Xm_dot = self.Am @ Xm + self.Bm @ rt
+        self.Xm = to_yaw_frame.T @ (Xm + Xm_dot*control_timestep) + yaw_offset
 
         return rpm, pos_e, rpy_e
