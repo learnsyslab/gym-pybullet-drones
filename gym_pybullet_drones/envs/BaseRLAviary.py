@@ -73,7 +73,7 @@ class BaseRLAviary(BaseAviary):
         if act in [ActionType.PID, ActionType.VEL, ActionType.ONE_D_PID]:
             os.environ['KMP_DUPLICATE_LIB_OK']='True'
             if drone_model in [DroneModel.CF2X, DroneModel.CF2P]:
-                self.ctrl = [DSLPIDControl(drone_model=DroneModel.CF2X) for i in range(num_drones)]
+                self.ctrl = [DSLPIDControl(drone_model=drone_model) for i in range(num_drones)]
             else:
                 raise ValueError("in BaseRLAviary.__init__(), no controller is available for the specified drone_model")
         super().__init__(drone_model=drone_model,
@@ -93,6 +93,22 @@ class BaseRLAviary(BaseAviary):
         #### Set a limit on the maximum target speed ###############
         if act == ActionType.VEL:
             self.SPEED_LIMIT = 0.03 * self.MAX_SPEED_KMH * (1000/3600)
+
+    ################################################################################
+
+    def _housekeeping(self):
+        """Extends BaseAviary's housekeeping to clear per-episode RL state.
+
+        The action buffer (part of the KIN observation) is zeroed and the
+        integrated PID controllers are reset, so that no state leaks from one
+        episode into the next and `reset(seed=...)` is reproducible.
+
+        """
+        super()._housekeeping()
+        for i in range(len(self.action_buffer)):
+            self.action_buffer[i] = np.zeros_like(self.action_buffer[i])
+        for ctrl in getattr(self, 'ctrl', []):
+            ctrl.reset()
 
     ################################################################################
 
@@ -146,8 +162,8 @@ class BaseRLAviary(BaseAviary):
             size = 1
         else:
             raise ValueError(f"Unknown action type: {self.ACT_TYPE}")
-        act_lower_bound = np.array([-1*np.ones(size) for i in range(self.NUM_DRONES)])
-        act_upper_bound = np.array([+1*np.ones(size) for i in range(self.NUM_DRONES)])
+        act_lower_bound = np.array([-1*np.ones(size) for i in range(self.NUM_DRONES)], dtype=np.float32)
+        act_upper_bound = np.array([+1*np.ones(size) for i in range(self.NUM_DRONES)], dtype=np.float32)
         #
         for i in range(self.ACTION_BUFFER_SIZE):
             self.action_buffer.append(np.zeros((self.NUM_DRONES,size)))
@@ -161,12 +177,7 @@ class BaseRLAviary(BaseAviary):
                           ):
         """Pre-processes the action passed to `.step()` into motors' RPMs.
 
-        Parameter `action` is processed differenly for each of the different
-        action types: the input to n-th drone, `action[n]` can be of length
-        1, 3, or 4, and represent RPMs, desired thrust and torques, or the next
-        target position to reach using PID control.
-
-        Parameter `action` is processed differenly for each of the different
+        Parameter `action` is processed differently for each of the different
         action types: `action` can be of length 1, 3, or 4 and represent 
         RPMs, desired thrust and torques, the next target position to reach 
         using PID control, a desired velocity vector, etc.
@@ -183,7 +194,7 @@ class BaseRLAviary(BaseAviary):
             commanded to the 4 motors of each drone.
 
         """
-        self.action_buffer.append(action)
+        self.action_buffer.append(np.array(action)) # copy, in case the caller reuses its array
         rpm = np.zeros((self.NUM_DRONES,4))
         for k in range(action.shape[0]):
             target = action[k, :]
@@ -283,7 +294,7 @@ class BaseRLAviary(BaseAviary):
                     obs_lower_bound = np.hstack([obs_lower_bound, np.array([[act_lo] for i in range(self.NUM_DRONES)])])
                     obs_upper_bound = np.hstack([obs_upper_bound, np.array([[act_hi] for i in range(self.NUM_DRONES)])])
 
-            kin = spaces.Box(low=obs_lower_bound, high=obs_upper_bound, dtype=np.float32)
+            kin = spaces.Box(low=obs_lower_bound.astype(np.float32), high=obs_upper_bound.astype(np.float32), dtype=np.float32)
 
             if self.OBS_TYPE == ObservationType.KIN: return kin
 
@@ -314,7 +325,7 @@ class BaseRLAviary(BaseAviary):
                     if self.RECORD:
                         self._exportImage(img_type=ImageType.RGB,
                                           img_input=self.rgb[i],
-                                          path=self.ONBOARD_IMG_PATH+"/drone_"+str(i),
+                                          path=os.path.join(self.IMG_PATH, "drone_"+str(i)),
                                           frame_num=int(self.step_counter/self.IMG_CAPTURE_FREQ)
                                           )
             if self.OBS_TYPE in (ObservationType.RGB, ObservationType.ALL):
@@ -328,15 +339,12 @@ class BaseRLAviary(BaseAviary):
         if self.OBS_TYPE in (ObservationType.KIN, ObservationType.ALL):
             ############################################################
             #### OBS SPACE OF SIZE 12
-            obs_12 = np.zeros((self.NUM_DRONES,12))
-            for i in range(self.NUM_DRONES):
-                #obs = self._clipAndNormalizeState(self._getDroneStateVector(i))
-                obs = self._getDroneStateVector(i)
-                obs_12[i, :] = np.hstack([obs[0:3], obs[7:10], obs[10:13], obs[13:16]]).reshape(12,)
-            kin = np.array([obs_12[i, :] for i in range(self.NUM_DRONES)]).astype('float32')
-            #### Add action buffer to observation #######################
-            for i in range(self.ACTION_BUFFER_SIZE):
-                kin = np.hstack([kin, np.array([self.action_buffer[i][j, :] for j in range(self.NUM_DRONES)])])
+            #### kin has one row per drone, equivalent to: #############
+            #### for i in range(NUM_DRONES):
+            ####     kin[i] = [X, Y, Z, R, P, Y, VX, VY, VZ, WX, WY, WZ]
+            ####     for action in action_buffer: # Oldest to newest
+            ####         kin[i] += [*action[i]]
+            kin = np.hstack([self.pos, self.rpy, self.vel, self.ang_v, *self.action_buffer]).astype(np.float32) # Match the dtype of the observation space
 
             if self.OBS_TYPE == ObservationType.KIN: return kin
 

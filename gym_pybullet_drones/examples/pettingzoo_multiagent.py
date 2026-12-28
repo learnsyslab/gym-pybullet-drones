@@ -29,7 +29,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from gymnasium import spaces
 from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import VecEnv
+from stable_baselines3.common.vec_env import VecEnv, VecMonitor
 from stable_baselines3.common.callbacks import EvalCallback, StopTrainingOnRewardThreshold
 from stable_baselines3.common.evaluation import evaluate_policy
 
@@ -66,8 +66,8 @@ class SharedPolicyVecEnv(VecEnv):
         num_agents = len(self.agent_names)
         obs_space = env.observation_space(self.agent_names[0])
         #### Append a one-hot agent index to each observation ######
-        observation_space = spaces.Box(low=np.concatenate([obs_space.low.flatten(), np.zeros(num_agents)]),
-                                       high=np.concatenate([obs_space.high.flatten(), np.ones(num_agents)]),
+        observation_space = spaces.Box(low=np.concatenate([obs_space.low.flatten(), np.zeros(num_agents, dtype=np.float32)]),
+                                       high=np.concatenate([obs_space.high.flatten(), np.ones(num_agents, dtype=np.float32)]),
                                        dtype=np.float32
                                        )
         super().__init__(num_agents, observation_space, env.action_space(self.agent_names[0]))
@@ -136,8 +136,8 @@ def run(output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_GUI, plot=True, colab=D
     if not os.path.exists(filename):
         os.makedirs(filename+'/')
 
-    train_env = SharedPolicyVecEnv(make_env())
-    eval_env = SharedPolicyVecEnv(make_env())
+    train_env = VecMonitor(SharedPolicyVecEnv(make_env()))
+    eval_env = VecMonitor(SharedPolicyVecEnv(make_env()))
 
     print('[INFO] Agents:', train_env.agent_names)
     print('[INFO] Per-agent action space:', train_env.action_space)
@@ -244,7 +244,7 @@ if __name__ == '__main__':
     parser.add_argument('--gui',                default=DEFAULT_GUI,           type=str2bool,      help='Whether to use PyBullet GUI (default: True)', metavar='')
     parser.add_argument('--record_video',       default=DEFAULT_RECORD_VIDEO,  type=str2bool,      help='Whether to record a video (default: False)', metavar='')
     parser.add_argument('--output_folder',      default=DEFAULT_OUTPUT_FOLDER, type=str,           help='Folder where to save logs (default: "results")', metavar='')
-    parser.add_argument('--colab',              default=DEFAULT_COLAB,         type=bool,          help='Whether example is being run by a notebook (default: "False")', metavar='')
+    parser.add_argument('--colab',              default=DEFAULT_COLAB,         type=str2bool,      help='Whether example is being run by a notebook (default: False)', metavar='')
     ARGS = parser.parse_args()
 
     run(**vars(ARGS))

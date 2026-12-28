@@ -112,9 +112,8 @@ python3 beta.py --num_drones 2
 ### Run all tests
 
 ```sh
-# from the repo's top folder
-cd gym-pybullet-drones/
-pytest tests/
+cd gym_pybullet_drones/examples/
+pytest ../../tests/
 ```
 
 ## Citation

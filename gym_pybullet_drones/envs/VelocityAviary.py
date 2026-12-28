@@ -62,7 +62,7 @@ class VelocityAviary(BaseAviary):
         #### Create integrated controllers #########################
         os.environ['KMP_DUPLICATE_LIB_OK']='True'
         if drone_model in [DroneModel.CF2X, DroneModel.CF2P]:
-            self.ctrl = [DSLPIDControl(drone_model=DroneModel.CF2X) for i in range(num_drones)]
+            self.ctrl = [DSLPIDControl(drone_model=drone_model) for i in range(num_drones)]
         super().__init__(drone_model=drone_model,
                          num_drones=num_drones,
                          neighbourhood_radius=neighbourhood_radius,
@@ -83,6 +83,14 @@ class VelocityAviary(BaseAviary):
 
     ################################################################################
 
+    def _housekeeping(self):
+        """Extends BaseAviary's housekeeping to reset the PID controllers."""
+        super()._housekeeping()
+        for ctrl in getattr(self, 'ctrl', []):
+            ctrl.reset()
+
+    ################################################################################
+
     def _actionSpace(self):
         """Returns the action space of the environment.
 
@@ -95,7 +103,7 @@ class VelocityAviary(BaseAviary):
         #### Action vector ######### X       Y       Z   fract. of MAX_SPEED_KMH
         act_lower_bound = np.array([[-1,     -1,     -1,                        0] for i in range(self.NUM_DRONES)])
         act_upper_bound = np.array([[ 1,      1,      1,                        1] for i in range(self.NUM_DRONES)])
-        return spaces.Box(low=act_lower_bound, high=act_upper_bound, dtype=np.float32)
+        return spaces.Box(low=act_lower_bound, high=act_upper_bound, dtype=np.float64)
     
     ################################################################################
 
@@ -111,7 +119,7 @@ class VelocityAviary(BaseAviary):
         #### Observation vector ### X        Y        Z       Q1   Q2   Q3   Q4   R       P       Y       VX       VY       VZ       WX       WY       WZ       P0            P1            P2            P3
         obs_lower_bound = np.array([[-np.inf, -np.inf, 0.,     -1., -1., -1., -1., -np.pi, -np.pi, -np.pi, -np.inf, -np.inf, -np.inf, -np.inf, -np.inf, -np.inf, 0.,           0.,           0.,           0.] for i in range(self.NUM_DRONES)])
         obs_upper_bound = np.array([[np.inf,  np.inf,  np.inf, 1.,  1.,  1.,  1.,  np.pi,  np.pi,  np.pi,  np.inf,  np.inf,  np.inf,  np.inf,  np.inf,  np.inf,  self.MAX_RPM, self.MAX_RPM, self.MAX_RPM, self.MAX_RPM] for i in range(self.NUM_DRONES)])
-        return spaces.Box(low=obs_lower_bound, high=obs_upper_bound, dtype=np.float32)
+        return spaces.Box(low=obs_lower_bound, high=obs_upper_bound, dtype=np.float64)
 
     ################################################################################
 
