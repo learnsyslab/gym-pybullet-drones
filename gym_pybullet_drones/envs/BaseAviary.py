@@ -635,7 +635,8 @@ class BaseAviary(gym.Env):
                      path: str,
                      frame_num: int=0
                      ):
-        """Returns camera captures from the n-th drone POV.
+        
+        """Saves a camera capture from a drone's POV as a PNG file.
 
         Parameters
         ----------
@@ -643,21 +644,23 @@ class BaseAviary(gym.Env):
             The image type: RGB(A), depth, segmentation, or B&W (from RGB).
         img_input : ndarray
             (h, w, 4)-shaped array of uint8's for RBG(A) or B&W images.
-            (h, w)-shaped array of uint8's for depth or segmentation images.
+            (h, w)-shaped array for depth or segmentation images, rescaled to [0, 255].
         path : str
             Path where to save the output as PNG.
-        fram_num: int, optional
+        frame_num: int, optional
             Frame number to append to the PNG's filename.
 
         """
         if img_type == ImageType.RGB:
             (Image.fromarray(img_input.astype('uint8'), 'RGBA')).save(os.path.join(path,"frame_"+str(frame_num)+".png"))
-        elif img_type == ImageType.DEP:
-            temp = ((img_input-np.min(img_input)) * 255 / (np.max(img_input)-np.min(img_input))).astype('uint8')
-        elif img_type == ImageType.SEG:
-            temp = ((img_input-np.min(img_input)) * 255 / (np.max(img_input)-np.min(img_input))).astype('uint8')
+        elif img_type in (ImageType.DEP, ImageType.SEG):
+            value_range = np.max(img_input) - np.min(img_input)
+            if value_range > 0:
+                temp = ((img_input-np.min(img_input)) * 255 / value_range).astype('uint8')
+            else: # Uniform image (e.g., nothing in view), avoid dividing by zero
+                temp = np.zeros(np.shape(img_input), dtype='uint8')
         elif img_type == ImageType.BW:
-            temp = (np.sum(img_input[:, :, 0:2], axis=2) / 3).astype('uint8')
+            temp = (np.sum(img_input[:, :, 0:3], axis=2) / 3).astype('uint8')
         else:
             raise ValueError("in BaseAviary._exportImage(), unknown ImageType")
         if img_type != ImageType.RGB:
@@ -795,7 +798,7 @@ class BaseAviary(gym.Env):
     def _downwash(self,
                   nth_drone
                   ):
-        """PyBullet implementation of a ground effect model.
+        """PyBullet implementation of a downwash model.
 
         Based on experiments conducted at the Dynamic Systems Lab by SiQi Zhou.
 
