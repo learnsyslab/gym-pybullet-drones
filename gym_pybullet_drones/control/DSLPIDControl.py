@@ -75,7 +75,7 @@ class DSLPIDControl(BaseControl):
         """
         super().reset()
         #### Store the last roll, pitch, and yaw ###################
-        self.last_rpy = np.zeros(3)
+        self.last_rpy = None
         #### Initialized PID control variables #####################
         self.last_pos_e = np.zeros(3)
         self.integral_pos_e = np.zeros(3)
@@ -150,7 +150,7 @@ class DSLPIDControl(BaseControl):
                                           target_rpy_rates
                                           )
         cur_rpy = p.getEulerFromQuaternion(cur_quat)
-        return rpm, pos_e, computed_target_rpy[2] - cur_rpy[2]
+        return rpm, pos_e, math.remainder(computed_target_rpy[2] - cur_rpy[2], 2*math.pi)
     
     ################################################################################
 
@@ -257,7 +257,12 @@ class DSLPIDControl(BaseControl):
         rot_e = np.array([rot_matrix_e[2, 1], rot_matrix_e[0, 2], rot_matrix_e[1, 0]]) 
         # PyBullet Euler angles are in radians, so this finite difference is in
         # rad/s. These are Euler-angle rates, not body angular rates (p, q, r).
-        rpy_rates_e = target_rpy_rates - (cur_rpy - self.last_rpy)/control_timestep
+        # The first call after reset() has no previous angles. Differences
+        # are wrapped to [-pi, pi] to handle the jump at +-pi.
+        if self.last_rpy is None:
+            self.last_rpy = cur_rpy
+        rpy_delta = np.array([math.remainder(d, 2*math.pi) for d in cur_rpy - self.last_rpy])
+        rpy_rates_e = target_rpy_rates - rpy_delta/control_timestep
         self.last_rpy = cur_rpy
         self.integral_rpy_e = self.integral_rpy_e - rot_e*control_timestep
         self.integral_rpy_e = np.clip(self.integral_rpy_e, -1500., 1500.)
