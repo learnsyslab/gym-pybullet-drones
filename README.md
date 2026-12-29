@@ -69,14 +69,6 @@ python learn.py --multiagent true
 LATEST_MODEL=$(ls -t results | head -n 1) && python play.py --multiagent true --model_path "results/${LATEST_MODEL}/best_model.zip"
 ```
 
-The `play.py` commands above are for kinematic models only (30 Hz).
-
-For RGB observations, set `DEFAULT_OBS = ObservationType.RGB` in `learn.py`.
-Both hover tasks use 24 Hz control to match the onboard camera during training,
-evaluation and the automatic playback at the end of `learn.py`.
-Use `python learn.py --gui false` for headless PyBullet playback.
-Running the GUI in a VM still requires working OpenGL drivers.
-
 <img src="gym_pybullet_drones/assets/rl.gif" alt="rl example" width="375"> <img src="gym_pybullet_drones/assets/marl.gif" alt="marl example" width="375">
 
 ### Multi-agent RL with PettingZoo

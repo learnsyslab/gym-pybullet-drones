@@ -72,7 +72,7 @@ def play(model_path=DEFAULT_MODEL_PATH, multiagent=DEFAULT_MA, gui=DEFAULT_GUI):
             break
 
     env.close()
-    logger.plot()
+    if DEFAULT_OBS == ObservationType.KIN: logger.plot() # nothing is logged with 'rgb'
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run a trained PPO policy in PyBullet drones environment.")
