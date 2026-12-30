@@ -42,10 +42,10 @@ def run(
         ):
 
     INIT_XYZS = np.array([[0, 0, 0]])
-    INIT_RPYS = np.array([[0, 0, 0]])
+    INIT_RPYS = np.array([[0, 0, np.pi/2]])
 
     TARGET_POS = np.array([[0, 0, 1]])
-    TARGET_RPY = np.array([[0, 0, 0]])
+    TARGET_RPY = np.array([[0, 0, np.pi/2]])
 
     env = CtrlAviary(drone_model=drone,
                         num_drones=num_drones,
