@@ -207,6 +207,8 @@ class BaseAviary(gym.Env):
         self.observation_space = self._observationSpace()
         #### Housekeeping ##########################################
         self._housekeeping()
+        #### Propeller positions in body frame for _dynamics() ######
+        self.PROP_XYZS = np.array([p.getLinkState(self.DRONE_IDS[0], i, physicsClientId=self.CLIENT)[2] for i in range(4)])
         #### Update and store the drones kinematic information #####
         self._updateAndStoreKinematicInformation()
         #### Start video recording #################################
@@ -855,15 +857,8 @@ class BaseAviary(gym.Env):
         if self.DRONE_MODEL == DroneModel.RACE:
             z_torques = -z_torques
         z_torque = (-z_torques[0] + z_torques[1] - z_torques[2] + z_torques[3])
-        if self.DRONE_MODEL==DroneModel.RACE:
-            x_torque = (forces[0] + forces[1] - forces[2] - forces[3]) * (self.L/np.sqrt(2))
-            y_torque = (- forces[0] + forces[1] + forces[2] - forces[3]) * (self.L/np.sqrt(2))
-        elif self.DRONE_MODEL==DroneModel.CF2X:
-            x_torque = - (forces[0] + forces[1] - forces[2] - forces[3]) * (self.L/np.sqrt(2))
-            y_torque = (- forces[0] + forces[1] + forces[2] - forces[3]) * (self.L/np.sqrt(2))
-        elif self.DRONE_MODEL==DroneModel.CF2P:
-            x_torque = (forces[1] - forces[3]) * self.L
-            y_torque = (-forces[0] + forces[2]) * self.L
+        x_torque = np.dot(forces, self.PROP_XYZS[:,1])
+        y_torque = -np.dot(forces, self.PROP_XYZS[:,0])
         torques = np.array([x_torque, y_torque, z_torque])
         torques = torques - cross(rpy_rates, np.dot(self.J, rpy_rates))
         rpy_rates_deriv = np.dot(self.J_INV, torques)
