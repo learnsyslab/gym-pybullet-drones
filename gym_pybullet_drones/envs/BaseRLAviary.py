@@ -25,7 +25,9 @@ class BaseRLAviary(BaseAviary):
                  gui=False,
                  record=False,
                  obs: ObservationType=ObservationType.KIN,
-                 act: ActionType=ActionType.RPM
+                 act: ActionType=ActionType.RPM,
+                 motor_time_constant: float=0.,
+                 motor_delay: float=0.
                  ):
         """Initialization of a generic single and multi-agent RL environment.
 
@@ -60,6 +62,12 @@ class BaseRLAviary(BaseAviary):
             The type of observation space (kinematic information, rgb, depth, or all)
         act : ActionType, optional
             The type of action space (1 or 3D; RPMS, thurst and torques, waypoint or velocity with PID control; etc.)
+        motor_time_constant : float, optional
+            Time constant (in seconds) of a first-order lag between the commanded and the actual
+            motor RPMs, e.g. ~0.072 for a Crazyflie 2.x; 0 (default) applies commands instantly.
+        motor_delay : float, optional
+            Pure delay (in seconds) before a commanded RPM reaches the motors, rounded to
+            the nearest multiple of the physics timestep 1/pyb_freq; 0 (default) for no delay.
 
         """
         #### Create a buffer for the last .5 sec of actions ########
@@ -89,6 +97,8 @@ class BaseRLAviary(BaseAviary):
                          obstacles=True, # Add obstacles for RGB observations and/or FlyThruGate
                          user_debug_gui=False, # Remove of RPM sliders from all single agent learning aviaries
                          vision_attributes=vision_attributes,
+                         motor_time_constant=motor_time_constant,
+                         motor_delay=motor_delay
                          )
         #### Set a limit on the maximum target speed ###############
         if act == ActionType.VEL:

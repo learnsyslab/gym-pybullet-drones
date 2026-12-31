@@ -55,6 +55,17 @@ cd gym_pybullet_drones/examples/
 python3 downwash.py
 ```
 
+### Motor dynamics
+
+By default, commanded RPMs are applied instantly. To model the motors' response, pass a first-order time constant and/or a pure delay (in seconds) to any aviary, e.g. the ~72ms time constant identified for the Crazyflie in [this paper](https://arxiv.org/abs/2404.07837)
+
+```python
+from gym_pybullet_drones.envs import CtrlAviary, HoverAviary
+env = CtrlAviary(motor_time_constant=0.072)  # first-order lag
+env = HoverAviary(motor_time_constant=0.072, motor_delay=0.01)  # lag and delay (rounded to 1/pyb_freq)
+# env.motor_rpm holds the RPMs applied by the motors at the last physics step
+```
+
 ### Reinforcement learning examples (SB3's PPO)
 
 ```sh
