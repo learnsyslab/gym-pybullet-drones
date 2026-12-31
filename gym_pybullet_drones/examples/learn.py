@@ -188,7 +188,7 @@ def run(multiagent=DEFAULT_MA, output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_
         test_env.render()
         print(terminated)
         sync(i, start, test_env.CTRL_TIMESTEP)
-        if terminated or truncated:
+        if terminated:
             obs, info = test_env.reset(seed=42, options={})
     test_env.close()
 
