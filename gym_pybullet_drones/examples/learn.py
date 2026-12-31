@@ -189,7 +189,7 @@ def run(multiagent=DEFAULT_MA, output_folder=DEFAULT_OUTPUT_FOLDER, gui=DEFAULT_
         print(terminated)
         sync(i, start, test_env.CTRL_TIMESTEP)
         if terminated:
-            obs = test_env.reset(seed=42, options={})
+            obs, info = test_env.reset(seed=42, options={})
     test_env.close()
 
     if plot and DEFAULT_OBS == ObservationType.KIN:
