@@ -138,7 +138,8 @@ class BaseAviary(gym.Env):
             self.dep = np.ones(((self.NUM_DRONES, self.IMG_RES[1], self.IMG_RES[0])))
             self.seg = np.zeros(((self.NUM_DRONES, self.IMG_RES[1], self.IMG_RES[0])))
             if self.IMG_CAPTURE_FREQ%self.PYB_STEPS_PER_CTRL != 0:
-                raise ValueError("in BaseAviary.__init__(), PyBullet and control frequencies incompatible with the desired video capture frame rate ({:f}Hz)".format(self.IMG_FRAME_PER_SEC))
+                self.IMG_FRAME_PER_SEC = self.CTRL_FREQ # 24 fps does not fit this control rate (e.g. 30 Hz)
+                self.IMG_CAPTURE_FREQ = self.PYB_STEPS_PER_CTRL # so capture one frame per control step
         else:
             self.IMG_RES = None
         #### Connect to PyBullet ###################################
