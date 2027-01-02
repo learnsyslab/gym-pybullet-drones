@@ -815,7 +815,7 @@ class BaseAviary(gym.Env):
             delta_xy = np.linalg.norm(self.pos[i, 0:2] - self.pos[nth_drone, 0:2])
             if delta_xy < 10: # Ignore drones more than 10 meters away
                 alpha = self.DW_COEFF_1 * (self.PROP_RADIUS/(4*delta_z))**2
-                beta = self.DW_COEFF_2 * delta_z + self.DW_COEFF_3
+                beta = (self.DW_COEFF_2 * delta_z + self.DW_COEFF_3) or 1e-9 # a width of exactly 0 would give 0/0
                 downwash = [0, 0, -alpha * np.exp(-.5*(delta_xy/beta)**2)]
                 p.applyExternalForce(self.DRONE_IDS[nth_drone],
                                      4,
