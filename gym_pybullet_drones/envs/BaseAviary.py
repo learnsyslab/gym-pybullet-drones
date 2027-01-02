@@ -379,10 +379,10 @@ class BaseAviary(gym.Env):
         obs = self._computeObs()
         reward = self._computeReward()
         terminated = self._computeTerminated()
+        # Include the physics steps just completed in the time limit check.
+        self.step_counter += self.PYB_STEPS_PER_CTRL
         truncated = self._computeTruncated()
         info = self._computeInfo()
-        #### Advance the step counter ##############################
-        self.step_counter = self.step_counter + (1 * self.PYB_STEPS_PER_CTRL)
         return obs, reward, terminated, truncated, info
     
     ################################################################################
